@@ -46,7 +46,7 @@ jobs:
             libgl1-mesa-dri libvulkan-dev libwayland-dev wayland-protocols libffi-dev \
             libx11-dev libx11-xcb-dev libxcursor-dev libxfixes-dev \
             libxkbcommon-dev libxkbcommon-x11-dev fontconfig fonts-noto-core \
-            fonts-noto-cjk xvfb xauth xdotool
+            fonts-noto-cjk xvfb xauth xdotool imagemagick
       - name: Test, vet and package
         run: bash ./build.sh
       - name: Launch packaged GUI and create a disposable vault

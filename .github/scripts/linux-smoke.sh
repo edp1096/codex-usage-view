@@ -3,24 +3,64 @@
 set -euo pipefail
 sandbox=$(mktemp -d)
 pid=
+stage="extract package"
 cleanup() {
-    if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi
+    local rc=$?
+    if (( rc != 0 )); then
+        echo "::error::Linux smoke test failed during $stage (exit $rc)" >&2
+        if [[ -d "$sandbox/data" ]]; then
+            find "$sandbox/data" -type f -printf '%f (%s bytes)\n' >&2
+        fi
+    fi
+    if [[ -n "$pid" ]]; then
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+    fi
     rm -rf -- "$sandbox"
 }
 trap cleanup EXIT
 tar -xzf dist/CodexUsageView-linux-x64.tar.gz -C "$sandbox"
 export HOME="$sandbox" CODEX_HOME="$sandbox/.codex" XDG_RUNTIME_DIR="$sandbox"
 export WAYLAND_DISPLAY=disabled DBUS_SESSION_BUS_ADDRESS=disabled: LIBGL_ALWAYS_SOFTWARE=1
+stage="window creation"
 "$sandbox/CodexUsageView" &
 pid=$!
 window=$(timeout 30 xdotool search --sync --onlyvisible --name '^Usage View$')
-xdotool windowfocus "$window"
-sleep 1
-xdotool key --delay 130 1 Tab 1 Return
-for i in {1..50}; do
-    [[ -s "$sandbox/data/usage.db" ]] && break
+stage="first frame"
+# X11 maps the blank window before Gio finishes loading fonts and shaders.
+deadline=$((SECONDS + 45))
+while :; do
+    kill -0 "$pid"
+    colors=$(import -window "$window" -resize 64x64 -format '%k' info:)
+    if (( colors > 8 )); then break; fi
+    if (( SECONDS >= deadline )); then exit 1; fi
     sleep .2
 done
-test -s "$sandbox/data/credentials.enc"
-test -s "$sandbox/data/usage.db"
+echo "First frame rendered after ${SECONDS}s ($colors colors)"
+stage="keyboard focus"
+timeout 10 xdotool windowfocus --sync "$window"
+# Let Gio process each edit and focus change before sending the next key.
+frame_hash() {
+    import -window "$window" -format '%#' info:
+}
+for key in 1 Tab 1; do
+    stage="password entry ($key)"
+    before=$(frame_hash)
+    xdotool key --delay 100 "$key"
+    deadline=$((SECONDS + 10))
+    while [[ $(frame_hash) == "$before" ]]; do
+        kill -0 "$pid"
+        if (( SECONDS >= deadline )); then exit 1; fi
+        sleep .1
+    done
+done
+xdotool key Return
+stage="vault and database creation"
+deadline=$((SECONDS + 20))
+until [[ -s "$sandbox/data/credentials.enc" && -s "$sandbox/data/usage.db" ]]; do
+    kill -0 "$pid"
+    if (( SECONDS >= deadline )); then exit 1; fi
+    sleep .2
+done
 kill -0 "$pid"
+echo "Disposable vault and database created"
