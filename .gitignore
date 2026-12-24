@@ -1,0 +1,9 @@
+.tools/
+dist/
+data/
+*.exe
+*.zip
+*.tmp
+*.enc
+*.db*
+preview.png
