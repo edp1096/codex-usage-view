@@ -1,6 +1,6 @@
 # Usage View
 
-Windows · Linux x64용 포터블 구독 잔여량 모니터 · 5분마다 자동 조회
+Windows·Linux용 포터블 구독 잔여량 모니터 · 5분마다 자동 조회
 
 | 서비스 | 인증 | 조회 항목 |
 |---|---|---|
@@ -19,10 +19,10 @@ Windows · Linux x64용 포터블 구독 잔여량 모니터 · 5분마다 자�
 | 플랫폼 | 실행 | 소스 빌드 (Go 1.27.5) |
 |---|---|---|
 | Windows x64 | `CodexUsageView.exe` | `.\build.ps1` |
-| Linux x64 | `./CodexUsageView` | `bash build.sh` |
+| Linux x64 · ARM64 | `./CodexUsageView` | `bash build.sh` |
 
 **Linux** · X11 또는 Wayland, EGL, 한글 글꼴 필요. 파일 선택은 Zenity 또는 KDialog 사용. 항상 위·자석은 X11 전용.
 
 **백업** · 앱 종료 후 실행 파일과 `data/` 폴더 전체 복사. 인증 정보·이력 본문은 암호화 저장. **비밀번호 복구 불가.**
 
-빌드 의존성 및 배포 설정은 [GitHub Actions](.github/workflows/build.yml) 참조.
+[GitHub Actions](.github/workflows/build.yml) · 플랫폼별 네이티브 빌드 및 테스트 · `v*` 태그 푸시 시 릴리즈 자동 게시

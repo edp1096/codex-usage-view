@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Run inside an isolated Xvfb display with no access to user credentials.
 set -euo pipefail
+machine=$(uname -m)
+case "$machine" in
+    x86_64|amd64) arch=x64 ;;
+    aarch64|arm64) arch=arm64 ;;
+    *) echo "Unsupported Linux architecture: $machine" >&2; exit 1 ;;
+esac
 sandbox=$(mktemp -d)
 pid=
 stage="extract package"
@@ -19,7 +25,7 @@ cleanup() {
     rm -rf -- "$sandbox"
 }
 trap cleanup EXIT
-tar -xzf dist/CodexUsageView-linux-x64.tar.gz -C "$sandbox"
+tar -xzf "dist/CodexUsageView-linux-$arch.tar.gz" -C "$sandbox"
 export HOME="$sandbox" CODEX_HOME="$sandbox/.codex" XDG_RUNTIME_DIR="$sandbox"
 export WAYLAND_DISPLAY=disabled DBUS_SESSION_BUS_ADDRESS=disabled: LIBGL_ALWAYS_SOFTWARE=1
 stage="window creation"

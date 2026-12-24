@@ -2,7 +2,13 @@
 set -euo pipefail
 
 cd -- "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")"
-export GOOS=linux GOARCH=amd64 CGO_ENABLED=1
+arch=$(go env GOHOSTARCH)
+case "$arch" in
+    amd64) package_arch=x64 ;;
+    arm64) package_arch=arm64 ;;
+    *) echo "Unsupported Linux architecture: $arch" >&2; exit 1 ;;
+esac
+export GOOS=linux GOARCH="$arch" CGO_ENABLED=1
 
 go test -count=1 ./...
 go vet ./...
@@ -40,7 +46,7 @@ declare -A seen=()
     done < "$stage/licenses"
 } > "$stage/NOTICES.txt"
 
-release=dist/CodexUsageView-linux-x64.tar.gz
+release="dist/CodexUsageView-linux-$package_arch.tar.gz"
 archive=$(mktemp dist/.usageview-linux-XXXXXXXX)
 files=(CodexUsageView README.md NOTICES.txt)
 chmod 755 "$stage/CodexUsageView"
